@@ -9,9 +9,10 @@ Stellar developer Discord.
   but still reports `op_success` for each of its operations that did not fail itself, so an indexer that reads only
   that code stores them as successful. The new probe, `op.successful`, expects `true` only when the transaction
   succeeded. At wallet-backend `76194899`, the commit before its fix (#852, merged 2 Dec), 100 of the 635 variants
-  fail it: 1,961 operations, exactly the `op_success` operations inside failed transactions, none more and none
-  missed. At #852 and on today's `main`, every variant passes. The fix covers ledgers ingested from now on; rows
-  already stored keep their value until a data migration that wallet-backend has said will follow.
+  fail it, on 994 operations in 71 failed transactions: exactly the `op_success` operations inside failed
+  transactions, none more and none missed. At #852 the four variants pinned for it pass, and on today's `main` every
+  variant does. The fix covers ledgers ingested from now on; rows already stored keep their value until a data
+  migration that wallet-backend has said will follow.
 - **wallet-backend `main` is now `b6676f8f` (4 Dec):** 618 of 635 variants handled, none halted, the same verdicts
   as at `76194899`. The other 17 are the six open upstream issues and #834. Six fixed bugs now reproduce before
   their fix and not after, across twelve commits.

@@ -423,6 +423,8 @@ if (errors.length) {
   process.exit(2);
 }
 if (diffs.length) process.exit(1);
+// a draft at a moved ref never passes: the matrix is recorded only once the new ref is pinned (run.mjs)
+if (refMoved) { console.log(`\nDRAFT: pin ${T.ref} in ${EXP.replace(ROOT + '/', '')}, then run again.`); process.exit(1); }
 if (partial) console.log(`partial run (${judged.count} variants judged): each matches its expectation; the judged-set check needs a full run.`);
 console.log(`OK: every verdict matches ${EXP.replace(ROOT + '/', '')}.`);
 
@@ -444,7 +446,7 @@ function aloneCards(errors) {
       : [{ mark: '✗', text: narrow ? `${r.verdict}, cause unknown` : `${r.verdict}, no known cause: triage first` }];
     const facts = (r.failures ?? []).filter((f) => f.status !== 'error');
     // the wrong stored values, the worst first: what a maintainer needs to see
-    const gap = (f) => { try { return BigInt(f.expect) - BigInt(f.got); } catch { return null; } };
+    const gap = (f) => { if (typeof f.expect === 'boolean' || typeof f.got === 'boolean') return null; try { return BigInt(f.expect) - BigInt(f.got); } catch { return null; } };
     const shown = [...facts].sort((a, b) => { const x = gap(a), y = gap(b); return x !== null && y !== null ? (y > x ? 1 : y < x ? -1 : 0) : 0; }).slice(0, 4);
     lines[0].detail = [
       ...shown.map((f) => { const g = gap(f), who = short(f.id.split(' ').slice(1).join(' ') || f.kind);

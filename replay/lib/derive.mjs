@@ -194,7 +194,7 @@ export function derive(bytes, passphrase) {
     // operation's own result code is not the answer (fixed in wallet-backend#852).
     const succeeded = code === 'tx_success' || code === 'tx_fee_bump_inner_success';
     u.tx.operations.forEach((o, k) => add('op.successful', { tx_hash: hash, op_index: k }, succeeded));
-    if (u.feeBump) add('tx.inner_hash', { tx_hash: hash }, res[code].transaction_hash);
+    if (u.feeBump && res[code]?.transaction_hash) add('tx.inner_hash', { tx_hash: hash }, res[code].transaction_hash); // an outer failure has no inner pair
     // Participants every model agrees on, as G accounts (a muxed M address belongs to its G account):
     // the transaction's source and fee source always; each operation's source when the transaction
     // succeeded. (For a failed transaction indexers differ on purpose: wallet-backend attributes only the

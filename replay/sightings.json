@@ -1,5 +1,5 @@
 {
-  "about": "Upstream wallet-backend failures this corpus reproduces. Each lists the corpus variants that trigger it and the verdict at the commit before the fix and at the fix. `make replay-sightings` replays them at every commit named here; replay/expectations/wallet-backend@<commit>.json pins each measured verdict, so a regression or a changed failure fails the run. Commits must decode the variant's protocol: these pin go-stellar-sdk v0.7.3 (protocol 29 at most), so the protocol 28 variants are used.",
+  "about": "Upstream wallet-backend failures this corpus reproduces. Each lists the corpus variants that trigger it and the verdict at the commit before the fix and at the fix. `make replay-sightings` replays them at every commit named here; replay/expectations/wallet-backend@<commit>.json pins each measured verdict, so a regression or a changed failure fails the run. Commits must decode the variant's protocol: the older ones pin go-stellar-sdk v0.7.3 (protocol 29 at most), so their variants are the protocol 28 ones; 76194899 and fed29c9b (#852) pin v0.8.0 and read protocols 12, 29 and 30.",
   "adapter": "wallet-backend",
   "sightings": [
     {
