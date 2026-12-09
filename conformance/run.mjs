@@ -424,7 +424,8 @@ if (PROFILE) {
 
 // ---- matrix -------------------------------------------------------------------------------------------------
 mkdirSync(W, { recursive: true });
-writeFileSync(join(W, 'matrix.json'), JSON.stringify({ schema: 'xdrproof.matrix/v1', unexpected: unexpected.length, testees: summary, results: Object.fromEntries([...results].map(([k, m]) => [k, Object.fromEntries(m)])) }, null, 1));
+// whole: every build, every family, every entry; a CI gate accepts only a whole run (tools/ci/summary.mjs)
+writeFileSync(join(W, 'matrix.json'), JSON.stringify({ schema: 'xdrproof.matrix/v1', whole: !ONLY && !FAMILIES && ENTRIES === null, unexpected: unexpected.length, testees: summary, results: Object.fromEntries([...results].map(([k, m]) => [k, Object.fromEntries(m)])) }, null, 1));
 const cell = (c) => (!c ? 'not run' : [c.pass && `${c.pass} pass`, c.expected && `${c.expected} known`, c.unexpected && `**${c.unexpected} unexpected**`, c.na && `${c.na} n/a`].filter(Boolean).join(', ') || 'none');
 let md = `| Family | ${summary.map((s) => `\`${s.name}\``).join(' | ')} |\n|---|${summary.map(() => '---').join('|')}|\n`;
 for (const f of families) md += `| ${f} | ${summary.map((s) => cell(s.counts[f])).join(' | ')} |\n`;
