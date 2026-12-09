@@ -60,7 +60,9 @@ jobs:
       - name: make conformance
         shell: bash
         run: |
-          start=$(( $(date +%s) * 1000 ))
+          # no results file from before this run can count: delete it, and take the start time to the millisecond
+          rm -f conformance/.work/matrix.json
+          start=$(date +%s%3N)
           set +e
           make conformance > conformance.log 2>&1
           status=$?
@@ -84,7 +86,9 @@ jobs:
       - name: make replay-main
         shell: bash
         run: |
-          start=$(( $(date +%s) * 1000 ))
+          # no results file from before this run can count: delete it, and take the start time to the millisecond
+          rm -f replay/runs/wallet-backend@main/report.json
+          start=$(date +%s%3N)
           set +e
           # the shared database's own log, kept for the diagnostics step (teardown removes the container)
           ( until docker inspect xdrproof-wb-db >/dev/null 2>&1; do sleep 2; done; docker logs -f xdrproof-wb-db > db.log 2>&1 ) &
