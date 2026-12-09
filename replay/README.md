@@ -11,7 +11,7 @@ the commits before and after each upstream fix the corpus reproduces. Results: [
 ```sh
 make replay              # the whole corpus into wallet-backend main, then every sighting (~20 min cold)
 make replay-main         # the corpus only
-make replay-sightings    # #729/#716, #731, #745, #753 before and after their fixes
+make replay-sightings    # #729/#716, #731, #745, #753, #852 before and after their fixes
 node replay/harness.mjs --adapter wallet-backend --target main --entries muxed.payment.every-position
 ```
 
@@ -78,7 +78,7 @@ XDR enum names. A muxed `M…` account is named by its `G…` account.
 | `tx.inner_hash` | fee-bump transaction | the inner transaction's hash |
 | `tx.participant` | transaction, account | the source and the fee source are attributed to the transaction |
 | `op.participant` | transaction, operation index, account | each operation's source is attributed to its operation, when the transaction succeeded |
-| `op.successful` | transaction, operation index | whether the operation took effect: `true` only when its transaction succeeded. A failed transaction is rolled back whole, though core still reports `op_success` for each of its operations that did not fail itself (wallet-backend#830) |
+| `op.successful` | transaction, operation index | whether the operation took effect: `true` only when its transaction succeeded. A failed transaction is rolled back whole, though core still reports `op_success` for each of its operations that did not fail itself (fixed in wallet-backend#852) |
 | `account.created`, `account.removed` | transaction, account | the account entry the transaction created or removed is recorded |
 | `contract.created` | transaction, contract | the contract instance the transaction created is recorded |
 | `signer.added`, `signer.updated`, `signer.removed` | transaction, account, signer key | the signer change is recorded, with the new weight |

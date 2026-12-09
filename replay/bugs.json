@@ -12,6 +12,7 @@
     "https://github.com/stellar/wallet-backend/pull/729": { "title": "signed-payload signers" },
     "https://github.com/stellar/wallet-backend/issues/731": { "title": "SAC trust() trustlines" },
     "https://github.com/stellar/wallet-backend/pull/753": { "title": "muxed source on TTL ops" },
-    "https://github.com/stellar/wallet-backend/issues/745": { "title": "B and L address deployers" }
+    "https://github.com/stellar/wallet-backend/issues/745": { "title": "B and L address deployers" },
+    "https://github.com/stellar/wallet-backend/pull/852": { "title": "failed transactions' operations" }
   }
 }

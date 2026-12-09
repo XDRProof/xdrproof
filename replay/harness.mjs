@@ -61,6 +61,12 @@ const T = A.targets?.[opt.target] ?? die(`adapter ${A.name} has no target ${opt.
 const WORK = join(HERE, '.work', A.name), OUT = join(HERE, 'runs', `${A.name}@${opt.target}`);
 mkdirSync(join(WORK, 'derive'), { recursive: true }); mkdirSync(join(OUT, 'sessions'), { recursive: true });
 const supported = new Set(A.supports.probes);
+// The expectations are read before any session runs, so a target whose ref moved stops here, not after a long run.
+// A --record run at a new ref is how they are made again: it drafts them at the new ref, keeping each written cause.
+const EXP = join(HERE, 'expectations', `${A.name}@${opt.target}.json`);
+const exp = existsSync(EXP) ? JSON.parse(readFileSync(EXP, 'utf8')) : { verdicts: {} };
+const refMoved = existsSync(EXP) && exp.ref !== T.ref;
+if (refMoved && !opt.record) die(`${EXP} was recorded at ${exp.ref}, the target is ${T.ref}: re-record it (--record)`);
 const baseEnv = { ...process.env, XDRPROOF_ADAPTER_WORK: WORK, XDRPROOF_TARGET: opt.target, XDRPROOF_TARGET_REF: T.ref, XDRPROOF_MEMORY_MB: String(A.limits?.memory_mb ?? 1024) };
 
 // Run one adapter command to completion; resolves { code, stdout, stderr }.
@@ -346,9 +352,6 @@ if (!opt.keep) await run('teardown', {}, { timeoutS: 60 });
 ui.clear();
 
 // ---- expectations -----------------------------------------------------------------------------------------
-const EXP = join(HERE, 'expectations', `${A.name}@${opt.target}.json`);
-const exp = existsSync(EXP) ? JSON.parse(readFileSync(EXP, 'utf8')) : { verdicts: {} };
-if (existsSync(EXP) && exp.ref !== T.ref) die(`${EXP} was recorded at ${exp.ref}, the target is ${T.ref}: re-record it`);
 const kinds = (r) => [...new Set((r.failures ?? []).map((f) => f.kind))].sort();
 const failedIds = (r) => [...new Set((r.failures ?? []).map((f) => f.id))].sort(); // the exact facts, not just their kind
 const diffs = [];
@@ -400,6 +403,7 @@ if (halts.length && opt.target === 'main') console.log(`\n  ${halts.length} sess
 const caveated = recs.filter((r) => !['handled', 'unsupported'].includes(r.verdict) && (r.unknown_keys?.length || r.ttl_unknown || r.unserved?.length));
 if (caveated.length) console.log(`  ${caveated.length} non-handled session(s) also read state the mock lacks (unknown keys, TTLs or methods): their causes must be traced in code, not to the mock`);
 if (opt.record) {
+  if (refMoved) console.log(`\n  ${EXP.replace(ROOT + '/', '')} was recorded at ${exp.ref.slice(0, 12)}: this draft is for ${T.ref.slice(0, 12)}, each cause kept by variant`);
   const draft = { adapter: A.name, target: opt.target, ref: T.ref, judged, unsupported: unsupportedList, verdicts: {} };
   for (const [vid, r] of [...verdicts].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (['handled', 'unsupported'].includes(r.verdict)) continue;

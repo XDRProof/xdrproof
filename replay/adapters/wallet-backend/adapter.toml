@@ -23,13 +23,12 @@ probes = [
 # (v0.7.x adds protocol 28 in v0.7.0; protocol 30 arrives in v0.8.0). Newer ledgers are reported as
 # unsupported for that ref, never as a halt.
 [targets.main]
-ref = "7619489951ea008c03c19cf676368d589c607cd4"   # main on 2026-11-20 (#837), go-stellar-sdk v0.8.0; 18db88f4 (#807) before
+ref = "b6676f8fc32e523ac4bf3b6f469f25abcb18b169"   # main on 2026-12-04 (#854), go-stellar-sdk v0.8.0; 76194899 (#837) and 18db88f4 (#807) before
 protocol_max = 30
 
-# #830, fixed by #852: an operation of a failed transaction is stored as successful when its own code is op_success.
-# 76194899 is the same commit as main (#852's parent); it is its own target so its sighting run keeps main's report.
+# #852 fixed this: before it, an operation of a failed transaction was stored as successful when its own code was op_success.
 [targets.76194899]
-ref = "7619489951ea008c03c19cf676368d589c607cd4"   # the commit before #852 (= main)
+ref = "7619489951ea008c03c19cf676368d589c607cd4"   # the commit before #852 (main from 20 Nov to 2 Dec)
 protocol_max = 30
 [targets.fed29c9b]
 ref = "fed29c9b1ee9f77c9ab3e2346cf25aed87f2c171"   # #852: successful only when the transaction succeeded

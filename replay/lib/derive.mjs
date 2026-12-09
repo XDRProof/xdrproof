@@ -191,7 +191,7 @@ export function derive(bytes, passphrase) {
     add('tx.operations', { tx_hash: hash }, u.tx.operations.length);
     // Whether each operation took effect: only when its transaction succeeded. A failed transaction is rolled back
     // whole, yet core still reports op_success for each of its operations that did not fail itself, so an
-    // operation's own result code is not the answer (wallet-backend#830).
+    // operation's own result code is not the answer (fixed in wallet-backend#852).
     const succeeded = code === 'tx_success' || code === 'tx_fee_bump_inner_success';
     u.tx.operations.forEach((o, k) => add('op.successful', { tx_hash: hash, op_index: k }, succeeded));
     if (u.feeBump) add('tx.inner_hash', { tx_hash: hash }, res[code].transaction_hash);
