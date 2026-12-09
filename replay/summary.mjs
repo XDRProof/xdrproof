@@ -50,15 +50,15 @@ if (main) {
   const judged = Object.values(main.counts).reduce((n, v) => n + v, 0) - (main.counts.unsupported ?? 0);
   const handled = main.counts.handled ?? 0;
   // each variant that was not handled, grouped under the first upstream issue its expectation names
-  const groups = new Map();
+  const groups = new Map(), changed = new Set((main.mismatches ?? []).map((m) => m.vid)); // a changed result is not filed under its old issue
   for (const s of main.sessions) for (const vid of s.variants) {
-    if (['handled', 'unsupported'].includes(s.verdict)) continue;
+    if (['handled', 'unsupported'].includes(s.verdict) || changed.has(vid)) continue;
     const want = mainExp?.verdicts?.[vid], url = want?.upstream?.[0] ?? null, key = url ?? `new:${s.verdict}`;
     const g = groups.get(key) ?? { url, verdict: s.verdict, n: 0, others: want?.upstream?.slice(1) ?? [] }; g.n++; groups.set(key, g);
   }
   for (const m of main.mismatches ?? []) problems.push(`main ${m.vid}: ${differs(m)}`);
   for (const e of main.errors ?? []) problems.push(`main: session ${e} failed in the harness or adapter`);
-  if (main.draft) problems.push('main: a draft at a moved ref; pin the new ref in replay/expectations/, then run again');
+  if (main.draft || main.ref !== mainExp?.ref) problems.push(`main: the report is for ${main.ref.slice(0, 12)}, not the pinned ${mainExp?.ref?.slice(0, 12) ?? 'ref'}; pin it in replay/expectations/, then run again`);
   cards.push({
     title: narrow ? 'wallet-backend' : `wallet-backend main · ${main.ref.slice(0, 8)}`, score: `${handled}/${judged}`, ok: handled === judged,
     lines: [
@@ -88,7 +88,8 @@ const commitState = (c) => {
     // which variants this commit's run really replayed (a filtered run, --entries or --variants, may skip some)
     st.replayed = new Set([...(r.sessions ?? []).flatMap((x) => x.variants), ...Object.keys(r.unsupported ?? {})]);
     for (const m of st.mismatches) problems.push(`${c} ${m.vid}: ${differs(m)}`);
-    if (r.draft) { st.broken = true; problems.push(`${c}: a draft at a moved ref; pin the new ref in replay/expectations/, then run again`); }
+    const pinned = json(join(HERE, 'expectations', `${ADAPTER}@${c}.json`))?.ref;
+    if (r.draft || r.ref !== pinned) { st.broken = true; problems.push(`${c}: the report is for ${String(r.ref).slice(0, 12)}, not the pinned ${pinned?.slice(0, 12) ?? 'ref'}; pin it in replay/expectations/, then run again`); }
     if (r.errors?.length) { st.broken = true; for (const e of r.errors) problems.push(`${c}: session ${e} failed in the harness or adapter`); }
   }
   seen.set(c, st); return st;
