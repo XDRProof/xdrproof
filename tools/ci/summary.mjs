@@ -47,7 +47,8 @@ function conformance() {
     console.log(`  ${t.name}: ${parts.join(', ')}${t.depth_max != null ? `, deepest ${n(t.depth_max)} levels` : ''}`);
   }
   // the runner's own total also counts failures outside the family counts (a wrong SDK version, a missing check)
-  const total = Number.isFinite(m.unexpected) ? m.unexpected : unexpected;
+  // whichever is larger, so a total that disagrees with the family counts can never hide a failure
+  const total = Math.max(Number.isFinite(m.unexpected) ? m.unexpected : 0, unexpected);
   console.log(total ? `conformance: ${total} unexpected result(s). Run make conformance locally to see which.` : 'conformance: every result as expected.');
   // the runner already exits non-zero here; failing as well keeps the gate red if it ever does not
   if (total) process.exitCode = 1;
@@ -84,8 +85,9 @@ function replay() {
   }
   if (Object.keys(cats).length) console.log(`  harness or adapter errors: ${Object.entries(cats).map(([k, v]) => `${v} while ${k}`).join(', ')}`);
   if (r.harness_peak_rss_bytes) console.log(`  harness peak memory: ${Math.round(r.harness_peak_rss_bytes / 1048576)} MiB`);
-  console.log(r.mismatches.length || r.errors.length ? 'replay: run make replay-main locally to see which variants.' : 'replay: every verdict as expected.');
-  if (r.mismatches.length || r.errors.length) process.exitCode = 1;
+  const failed = r.mismatches.length || r.errors.length || n(c.error);
+  console.log(failed ? 'replay: run make replay-main locally to see which variants.' : 'replay: every verdict as expected.');
+  if (failed) process.exitCode = 1;
 }
 
 const run = { conformance, replay }[suite];

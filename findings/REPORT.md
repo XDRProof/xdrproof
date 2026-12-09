@@ -38,7 +38,7 @@ Status checked on GitHub on 24 Nov 2026.
   </tr>
 </table>
 
-The replay also reproduces 5 fixed wallet-backend bugs at the commit before their fix, and each is gone once fixed: <a href="https://github.com/stellar/wallet-backend/issues/716">#716</a>, <a href="https://github.com/stellar/wallet-backend/pull/729">#729</a>, <a href="https://github.com/stellar/wallet-backend/issues/731">#731</a>, <a href="https://github.com/stellar/wallet-backend/issues/745">#745</a>, <a href="https://github.com/stellar/wallet-backend/pull/753">#753</a> (#716's fix exposed #729 on the same ledger, so that ledger passes after both).
+The replay also reproduces 6 fixed wallet-backend bugs at the commit before their fix, and each is gone once fixed: <a href="https://github.com/stellar/wallet-backend/issues/716">#716</a>, <a href="https://github.com/stellar/wallet-backend/pull/729">#729</a>, <a href="https://github.com/stellar/wallet-backend/issues/731">#731</a>, <a href="https://github.com/stellar/wallet-backend/issues/745">#745</a>, <a href="https://github.com/stellar/wallet-backend/pull/753">#753</a>, <a href="https://github.com/stellar/wallet-backend/pull/852">#852</a> (#716's fix exposed #729 on the same ledger, so that ledger passes after both).
 <!-- upstream:end -->
 
 ## Not reported upstream before XDRProof
@@ -92,6 +92,7 @@ Each fixed failure the corpus reproduces is replayed at the commit before its fi
 | [#753](https://github.com/stellar/wallet-backend/pull/753) | `muxed.soroban-ttl-tx-source-text-memo`, `muxed.soroban-restore-op-source-text-memo` (P28) | `f8e5786d` halted | `bb0b162b` handled |
 | [#745](https://github.com/stellar/wallet-backend/issues/745) | `deploy.from-claimable-balance-address` (P28) | `71625b21` halted | `ce0820d7` handled |
 | [#745](https://github.com/stellar/wallet-backend/issues/745), [#746](https://github.com/stellar/wallet-backend/issues/746) | `deploy.from-liquidity-pool-address` (P28) | `71625b21` mishandled: an ACCOUNT CREATE for a contract never created, by a pool | `ce0820d7` handled |
+| [#852](https://github.com/stellar/wallet-backend/pull/852) | `failure.path-payment-strict-send.under-destmin` (P30); mainnet ledgers 65485185 (P29, a failed fee bump) and 26588352 (P12, 14 operations) | `76194899` mishandled: the failed transaction's other operations stored as successful | `fed29c9b` handled |
 
 ## Reproduced from upstream reports
 

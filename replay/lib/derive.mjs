@@ -3,7 +3,7 @@
 // canonical form (strkeys, decimal strings, XDR enum names), so one adapter translates its storage once.
 //
 // Probe kinds (replay/README.md lists each with its meaning):
-//   tx.present tx.result tx.fee_charged tx.operations tx.inner_hash tx.participant op.participant
+//   tx.present tx.result tx.fee_charged tx.operations tx.inner_hash tx.participant op.participant op.successful
 //   account.created account.removed signer.added signer.removed signer.updated
 //   trustline.added trustline.removed contract.created balance.native balance.trustline
 // plus one invariant, addresses.valid: every address the indexer stored decodes and is one this ledger names.
@@ -189,13 +189,18 @@ export function derive(bytes, passphrase) {
     // result does not state the fee actually charged. No such ledger is in the corpus; refuse to guess.
     if (!(protocol < 21 && u.soroban && u.feeBump)) add('tx.fee_charged', { tx_hash: hash }, pair.result.fee_charged);
     add('tx.operations', { tx_hash: hash }, u.tx.operations.length);
-    if (u.feeBump) add('tx.inner_hash', { tx_hash: hash }, res[code].transaction_hash);
+    // Whether each operation took effect: only when its transaction succeeded. A failed transaction is rolled back
+    // whole, yet core still reports op_success for each of its operations that did not fail itself, so an
+    // operation's own result code is not the answer (fixed in wallet-backend#852).
+    const succeeded = code === 'tx_success' || code === 'tx_fee_bump_inner_success';
+    u.tx.operations.forEach((o, k) => add('op.successful', { tx_hash: hash, op_index: k }, succeeded));
+    if (u.feeBump && res[code]?.transaction_hash) add('tx.inner_hash', { tx_hash: hash }, res[code].transaction_hash); // an outer failure has no inner pair
     // Participants every model agrees on, as G accounts (a muxed M address belongs to its G account):
     // the transaction's source and fee source always; each operation's source when the transaction
     // succeeded. (For a failed transaction indexers differ on purpose: wallet-backend attributes only the
     // accounts that paid, Horizon every account the operations name, so neither is asserted.)
     for (const a of [u.source, u.feeSource].filter(Boolean)) add('tx.participant', { tx_hash: hash, account: a }, true);
-    if (code === 'tx_success' || code === 'tx_fee_bump_inner_success')
+    if (succeeded)
       u.tx.operations.forEach((o, k) => add('op.participant', { tx_hash: hash, op_index: k, account: o.source_account ? baseAccount(o.source_account) : u.source }, true));
 
     // Entry changes this transaction caused (fee charging, the apply, and post-apply refunds).

@@ -169,10 +169,11 @@ signers, trustlines, native and trustline balances, contract creations, address 
 gets `handled`, `dropped`, `mishandled`, `stalled`, `crashed` or `halted`, judged from the indexer's cursor, its
 process and its stored rows. Every verdict is pinned in `replay/expectations/`, together with a hash of the judged set.
 
-**Results on wallet-backend `main`** (`76194899`, replayed 24 Nov 2026; the 634 variants also replayed into `18db88f4` on 18 Nov got the same verdicts there): 618 of 635 variants handled, none halted. 14 are dropped by causes
+**Results on wallet-backend `main`** (`b6676f8f`, replayed 9 Dec 2026, with no `op.successful` failure; the other verdicts are the ones `76194899` had on 24 Nov, before that probe, and `18db88f4` on 18 Nov for its 634 variants): 618 of 635 variants handled, none halted. 14 are dropped by causes
 already reported upstream (#804, #816, #815, #805, #818, #817) and 3, on two mainnet ledgers, are mishandled by a bug
-XDRProof found and reported (#834). Five fixed bugs (#716, #729, #731, #745, #753) reproduce at the commit before their fix and are gone
-once fixed; #716's fix exposed #729 on the same ledger, which is handled only after #729's fix.
+XDRProof found and reported (#834). Six fixed bugs (#716, #729, #731, #745, #753, #852) reproduce at the commit before their fix and are gone
+once fixed; #716's fix exposed #729 on the same ledger, which is handled only after #729's fix. #852 is caught by the `op.successful`
+probe: at `76194899`, the commit before it, 100 of the 635 variants store an operation of a failed transaction as successful.
 
 ## 10. Linter
 

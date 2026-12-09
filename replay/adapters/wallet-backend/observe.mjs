@@ -24,7 +24,7 @@ const q = `SELECT json_build_object(
   'cursor', (SELECT value FROM ingest_store WHERE key = 'latest_ingest_ledger'),
   'transactions', ${rows('transactions')},
   'transactions_accounts', ${rows('transactions_accounts')},
-  'operations', ${rows('operations', `json_build_object('id', x.id)`)},
+  'operations', ${rows('operations', has('operations', 'successful') ? `json_build_object('id', x.id, 'successful', x.successful)` : `json_build_object('id', x.id)`)},
   'operations_accounts', ${rows('operations_accounts')},
   'state_changes', ${rows('state_changes')},
   'native_balances', ${rows('native_balances')},
@@ -61,6 +61,7 @@ const participants = new Map();
 for (const r of D.transactions_accounts) (participants.get(r.tx_to_id) ?? participants.set(r.tx_to_id, new Set()).get(r.tx_to_id)).add(address(r.account_id));
 const opAccounts = new Map();
 for (const r of D.operations_accounts) (opAccounts.get(r.operation_id) ?? opAccounts.set(r.operation_id, new Set()).get(r.operation_id)).add(address(r.account_id));
+const opById = new Map(D.operations.map((o) => [String(o.id), o]));
 const opsOf = (toId) => { const lo = BigInt(toId), hi = lo + 4096n; return D.operations.filter((o) => BigInt(o.id) > lo && BigInt(o.id) < hi).length; };
 const changesOf = (toId) => D.state_changes.filter((s) => s.to_id === toId);
 const native = new Map(D.native_balances.map((r) => [address(r.account_id), r]));
@@ -99,6 +100,12 @@ function answer(p) {
     case 'op.participant': { // an operation's TOID is its transaction's plus the operation index + 1
       const t = rowOf(p); if (!t) return absent;
       return opAccounts.get(String(BigInt(t.to_id) + BigInt(p.op_index) + 1n))?.has(p.account) ? present(true) : absent;
+    }
+    case 'op.successful': { // the operations table's own successful column, at the operation's TOID
+      if (!has('operations', 'successful')) return unsupported('wallet-backend does not store whether an operation succeeded');
+      const t = rowOf(p); if (!t) return absent;
+      const o = opById.get(String(BigInt(t.to_id) + BigInt(p.op_index) + 1n));
+      return o ? present(o.successful) : absent;
     }
     case 'account.created': { const r = stateRow(p, 'ACCOUNT', 'CREATE', (s) => address(s.account_id) === p.account); return r.status === 'present' ? present(true) : r; }
     case 'account.removed': { const r = stateRow(p, 'ACCOUNT', 'MERGE', (s) => address(s.account_id) === p.account); return r.status === 'present' ? present(true) : r; }

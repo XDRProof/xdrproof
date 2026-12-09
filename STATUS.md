@@ -3,6 +3,32 @@
 A dated public log of what has landed in XDRProof. Newest first. Weekly updates also go to #scf-general on the
 Stellar developer Discord.
 
+## 2026-12-09
+
+- **A new replay check: did each stored operation take effect?** stellar-core rolls a failed transaction back whole,
+  but still reports `op_success` for each of its operations that did not fail itself, so an indexer that reads only
+  that code stores them as successful. The new probe, `op.successful`, expects `true` only when the transaction
+  succeeded. At wallet-backend `76194899`, the commit before its fix (#852, merged 2 Dec), 100 of the 635 variants
+  fail it, on 994 operations in 71 failed transactions: exactly the `op_success` operations inside failed
+  transactions, none more and none missed. At #852 the four variants pinned for it pass, and on today's `main` every
+  variant does. The fix covers ledgers ingested from now on; rows already stored keep their value until a data
+  migration that wallet-backend has said will follow.
+- **wallet-backend `main` is now `b6676f8f` (4 Dec):** 618 of 635 variants handled, none halted, and no
+  `op.successful` failure. The other 17 are the same as on 24 Nov: the six open upstream issues and #834. Six fixed bugs now reproduce before
+  their fix and not after, across twelve commits.
+- **Conformance and replay now run in CI** on every pull request that can affect them, nightly and on `main`,
+  behind one check, `deep checks` (#18). On GitHub's runners the conformance run takes about 3.5 minutes and the
+  replay of the whole corpus about 10. The public logs show only counts per build and per verdict.
+
+## 2026-11-28
+
+- **`main` changes only through pull requests**, and CI must pass first. Added a contributing guide, code owners,
+  Dependabot for the pinned GitHub Actions, and an OpenSSF Scorecard check (#15).
+- **The security policy links the private advisory form**, and each known advisory in the pinned test fixtures is
+  recorded with the reason it is accepted (#16).
+- **Four public claims now match their records** (#17): the strkeys run through the 5 SDK builds that read them,
+  not 6; the linter result is for wallet-backend `18db88f4`; the order-scan counts; and which decoders share code.
+
 ## 2026-11-25
 
 - **The roadmap issues now show where each deliverable stands.** Issues #1 to #13 each have the facts (tranche,

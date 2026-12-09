@@ -1,5 +1,5 @@
 {
-  "about": "Upstream wallet-backend failures this corpus reproduces. Each lists the corpus variants that trigger it and the verdict at the commit before the fix and at the fix. `make replay-sightings` replays them at every commit named here; replay/expectations/wallet-backend@<commit>.json pins each measured verdict, so a regression or a changed failure fails the run. Commits must decode the variant's protocol: these pin go-stellar-sdk v0.7.3 (protocol 29 at most), so the protocol 28 variants are used.",
+  "about": "Upstream wallet-backend failures this corpus reproduces. Each lists the corpus variants that trigger it and the verdict at the commit before the fix and at the fix. `make replay-sightings` replays them at every commit named here; replay/expectations/wallet-backend@<commit>.json pins each measured verdict, so a regression or a changed failure fails the run. Commits must decode the variant's protocol: the older ones pin go-stellar-sdk v0.7.3 (protocol 29 at most), so their variants are the protocol 28 ones; 76194899 and fed29c9b (#852) pin v0.8.0 and read protocols 12, 29 and 30.",
   "adapter": "wallet-backend",
   "sightings": [
     {
@@ -51,6 +51,15 @@
       "verdicts": {
         "71625b21": "mishandled: an ACCOUNT CREATE for a contract that never existed, created by a pool (#746's pattern)",
         "ce0820d7": "handled: #745 skips the deploy"
+      }
+    },
+    {
+      "issue": "https://github.com/stellar/wallet-backend/pull/852",
+      "what": "a failed transaction whose other operations still report op_success: core rolls the whole transaction back, but its operations are stored as successful",
+      "variants": ["failure.path-payment-strict-send.under-destmin@p30-mainnet-generated", "failure.path-payment-strict-send.under-destmin@p30-testnet-generated", "failure.path-payment-strict-send.src-no-trust-in-fee-bump-mainnet@p29-mainnet-mined-l65485185", "failure.manage-offer.fourteen-ops-two-codes-p12@p12-mainnet-mined-l26588352"],
+      "verdicts": {
+        "76194899": "mishandled: the failed transaction's other operations are stored with successful = true",
+        "fed29c9b": "handled: #852 marks an operation successful only when its transaction succeeded"
       }
     }
   ]

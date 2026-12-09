@@ -61,6 +61,12 @@ const T = A.targets?.[opt.target] ?? die(`adapter ${A.name} has no target ${opt.
 const WORK = join(HERE, '.work', A.name), OUT = join(HERE, 'runs', `${A.name}@${opt.target}`);
 mkdirSync(join(WORK, 'derive'), { recursive: true }); mkdirSync(join(OUT, 'sessions'), { recursive: true });
 const supported = new Set(A.supports.probes);
+// The expectations are read before any session runs, so a target whose ref moved stops here, not after a long run.
+// A --record run at a new ref is how they are made again: it drafts them at the new ref, keeping each written cause.
+const EXP = join(HERE, 'expectations', `${A.name}@${opt.target}.json`);
+const exp = existsSync(EXP) ? JSON.parse(readFileSync(EXP, 'utf8')) : { verdicts: {} };
+const refMoved = existsSync(EXP) && exp.ref !== T.ref;
+if (refMoved && !opt.record) die(`${EXP} was recorded at ${exp.ref}, the target is ${T.ref}: re-record it (--record)`);
 const baseEnv = { ...process.env, XDRPROOF_ADAPTER_WORK: WORK, XDRPROOF_TARGET: opt.target, XDRPROOF_TARGET_REF: T.ref, XDRPROOF_MEMORY_MB: String(A.limits?.memory_mb ?? 1024) };
 
 // Run one adapter command to completion; resolves { code, stdout, stderr }.
@@ -346,9 +352,6 @@ if (!opt.keep) await run('teardown', {}, { timeoutS: 60 });
 ui.clear();
 
 // ---- expectations -----------------------------------------------------------------------------------------
-const EXP = join(HERE, 'expectations', `${A.name}@${opt.target}.json`);
-const exp = existsSync(EXP) ? JSON.parse(readFileSync(EXP, 'utf8')) : { verdicts: {} };
-if (existsSync(EXP) && exp.ref !== T.ref) die(`${EXP} was recorded at ${exp.ref}, the target is ${T.ref}: re-record it`);
 const kinds = (r) => [...new Set((r.failures ?? []).map((f) => f.kind))].sort();
 const failedIds = (r) => [...new Set((r.failures ?? []).map((f) => f.id))].sort(); // the exact facts, not just their kind
 const diffs = [];
@@ -374,7 +377,7 @@ const count = {};
 for (const r of verdicts.values()) count[r.verdict] = (count[r.verdict] ?? 0) + 1;
 const runErrors = [...ctl, ...recs].filter((r) => r.verdict === 'error');
 const report = { schema: 'xdrproof.replay-report/v1', adapter: A.name, target: opt.target, ref: T.ref, protocol_max: T.protocol_max, at: new Date().toISOString(),
-  partial, judged: judged.count, mismatches: diffs.map((x) => ({ vid: x.vid, want: x.want.verdict, got: x.got.verdict })), errors: runErrors.map((r) => r.session),
+  partial, draft: refMoved, judged: judged.count, mismatches: diffs.map((x) => ({ vid: x.vid, want: x.want.verdict, got: x.got.verdict })), errors: runErrors.map((r) => r.session),
   counts: count, harness_peak_rss_bytes: process.resourceUsage().maxRSS * 1024, derive_child_peak_rss_bytes: deriveChildPeak || null, controls: ctl, sessions: recs, unsupported: Object.fromEntries([...verdicts].filter(([, r]) => r.verdict === 'unsupported').map(([k, r]) => [k, r.why])) };
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1));
 const bad = [...verdicts].filter(([, r]) => !['handled', 'unsupported'].includes(r.verdict)).sort(([a, x], [b, y]) => SEVERITY.indexOf(y.verdict) - SEVERITY.indexOf(x.verdict) || (a < b ? -1 : 1));
@@ -400,10 +403,13 @@ if (halts.length && opt.target === 'main') console.log(`\n  ${halts.length} sess
 const caveated = recs.filter((r) => !['handled', 'unsupported'].includes(r.verdict) && (r.unknown_keys?.length || r.ttl_unknown || r.unserved?.length));
 if (caveated.length) console.log(`  ${caveated.length} non-handled session(s) also read state the mock lacks (unknown keys, TTLs or methods): their causes must be traced in code, not to the mock`);
 if (opt.record) {
+  if (refMoved) console.log(`\n  ${EXP.replace(ROOT + '/', '')} was recorded at ${exp.ref.slice(0, 12)}: this draft is for ${T.ref.slice(0, 12)}; a cause carries over only where the failure is the same`);
   const draft = { adapter: A.name, target: opt.target, ref: T.ref, judged, unsupported: unsupportedList, verdicts: {} };
   for (const [vid, r] of [...verdicts].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (['handled', 'unsupported'].includes(r.verdict)) continue;
-    draft.verdicts[vid] = { verdict: r.verdict, failed: failedIds(r), why: exp.verdicts[vid]?.why ?? 'TODO', upstream: exp.verdicts[vid]?.upstream ?? null };
+    // the written cause carries over only when the failure is the same: same verdict, same failed probes
+    const was = exp.verdicts[vid], same = was && was.verdict === r.verdict && JSON.stringify([...(was.failed ?? [])].sort()) === JSON.stringify(failedIds(r));
+    draft.verdicts[vid] = { verdict: r.verdict, failed: failedIds(r), why: same ? was.why : was ? `TODO: the failure changed; it was: ${was.why}` : 'TODO', upstream: same ? was.upstream ?? null : null };
   }
   console.log(JSON.stringify(draft, null, 2));
 }
@@ -419,6 +425,8 @@ if (errors.length) {
   process.exit(2);
 }
 if (diffs.length) process.exit(1);
+// a draft at a moved ref never passes: the matrix is recorded only once the new ref is pinned (run.mjs)
+if (refMoved) { console.log(`\nDRAFT: pin ${T.ref} in ${EXP.replace(ROOT + '/', '')}, then run again.`); process.exit(1); }
 if (partial) console.log(`partial run (${judged.count} variants judged): each matches its expectation; the judged-set check needs a full run.`);
 console.log(`OK: every verdict matches ${EXP.replace(ROOT + '/', '')}.`);
 
@@ -440,7 +448,7 @@ function aloneCards(errors) {
       : [{ mark: '✗', text: narrow ? `${r.verdict}, cause unknown` : `${r.verdict}, no known cause: triage first` }];
     const facts = (r.failures ?? []).filter((f) => f.status !== 'error');
     // the wrong stored values, the worst first: what a maintainer needs to see
-    const gap = (f) => { try { return BigInt(f.expect) - BigInt(f.got); } catch { return null; } };
+    const gap = (f) => { if (typeof f.expect === 'boolean' || typeof f.got === 'boolean') return null; try { return BigInt(f.expect) - BigInt(f.got); } catch { return null; } };
     const shown = [...facts].sort((a, b) => { const x = gap(a), y = gap(b); return x !== null && y !== null ? (y > x ? 1 : y < x ? -1 : 0) : 0; }).slice(0, 4);
     lines[0].detail = [
       ...shown.map((f) => { const g = gap(f), who = short(f.id.split(' ').slice(1).join(' ') || f.kind);

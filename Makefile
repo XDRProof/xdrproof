@@ -48,7 +48,7 @@ replay: tools/node_modules $(NATIVE)  ## the whole corpus into wallet-backend ma
 replay-main: tools/node_modules $(NATIVE)  ## every corpus variant into wallet-backend main, one isolated session per ledger
 	@replay/run.sh main $(if $(or $(DETAILS),$(V)),--details) $(ARGS)
 
-replay-sightings: tools/node_modules $(NATIVE)  ## #729/#716, #731, #745 and #753 at the commits before and after each fix
+replay-sightings: tools/node_modules $(NATIVE)  ## #729/#716, #731, #745, #753 and #852 at the commits before and after each fix
 	@replay/run.sh sightings $(if $(or $(DETAILS),$(V)),--details) $(ARGS)
 
 lint-selftest:                       ## xplint against its 44 seeded violations and 17 mutants: every one caught, no good case flagged (~2 min warm)
