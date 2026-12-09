@@ -9,7 +9,7 @@
 // cut short when the disk filled), a run of only some builds, families or entries, results with nothing in them, or a
 // name it does not know. It also exits 1 on any unexpected result. An error is never printed as it is: Node shows
 // the offending text of a JSON file that fails to parse, and that text can be a variant id.
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 
 const [suite, , start] = process.argv.slice(2);
 const since = Number(start) || 0;
@@ -18,7 +18,8 @@ const n = (v) => (Number.isFinite(v) ? v : 0);
 // only names this summary knows are printed; anything else stops the gate, since the runner would never write it
 const FAMILIES = ['corpus', 'strkey', 'lane-s', 'depth', 'sdk-check', 'sightings']; // conformance/run.mjs ALL
 const VERDICTS = ['handled', 'dropped', 'mishandled', 'stalled', 'crashed', 'halted', 'error', 'unsupported']; // replay/harness.mjs
-const BUILD = /^[a-z][a-z-]{1,15}@v?\d+(\.\d+){1,3}$/; // js@17.4.0, go@v0.9.0, python-xdr@0.2.1
+// the builds are the ones with a pinned expectations file in this commit (conformance/expectations/<build>.json)
+const BUILDS = readdirSync('conformance/expectations').filter((f) => f.endsWith('.json') && !f.endsWith('.draft.json')).map((f) => f.slice(0, -5)).sort();
 const known = (ok) => { if (!ok) stop('its results named a build, family or verdict this summary does not know.'); };
 const target = suite === 'replay' ? 'replay-main' : suite;
 const stop = (why) => { console.log(`${suite}: ${why} Run make ${target} locally to see why.`); process.exit(1); };
@@ -30,9 +31,12 @@ const read = (f) => {
 function conformance() {
   const m = read('conformance/.work/matrix.json');
   if (m.whole !== true) stop('this run covered only some builds, families or entries, so it cannot pass the gate.');
-  // a whole run has every build, each with counts: a file that only says whole is no evidence that anything ran
-  if (!Array.isArray(m.testees) || !m.testees.length || m.testees.some((t) => !Object.keys(t?.counts ?? {}).length)) stop('its results list no builds with counts, so nothing shows the suite ran.');
-  for (const t of m.testees) known(BUILD.test(t.name) && Object.keys(t.counts).every((f) => FAMILIES.includes(f)));
+  // a whole run has exactly the pinned builds, each with counts for its families: a file that only says whole is no
+  // evidence that anything ran
+  if (!Array.isArray(m.testees) || !m.testees.length || m.testees.some((t) => !Object.keys(t?.counts ?? {}).length || Object.values(t.counts).some((c) => !Object.keys(c ?? {}).length)))
+    stop('its results list no builds with counts, so nothing shows the suite ran.');
+  for (const t of m.testees) known(BUILDS.includes(t.name) && Object.keys(t.counts).every((f) => FAMILIES.includes(f)));
+  if (m.testees.map((t) => t.name).sort().join() !== BUILDS.join()) stop(`its results cover ${m.testees.length} of the ${BUILDS.length} pinned builds, so it cannot pass the gate.`);
   let unexpected = 0;
   console.log('conformance: results by build and family (pass / known / unexpected / not applicable)');
   for (const t of m.testees ?? []) {
@@ -58,7 +62,12 @@ function replay() {
   const c = r.counts ?? {}, judgedSum = Object.entries(c).filter(([k]) => k !== 'unsupported').reduce((a, [, v]) => a + n(v), 0);
   if (!Number.isInteger(r.judged) || r.judged < 1 || judgedSum !== r.judged || !Array.isArray(r.mismatches) || !Array.isArray(r.errors))
     stop('its results do not show variants judged, so nothing shows the suite ran.');
-  known(Object.keys(c).every((k) => VERDICTS.includes(k)) && /^[0-9a-f]{40}$/.test(r.ref ?? ''));
+  known(Object.keys(c).every((k) => VERDICTS.includes(k)) && typeof r.ref === 'string' && /^[0-9a-f]{40}$/.test(r.ref));
+  // the pinned expectations say which commit and how many variants a whole run judges (the harness also checks the
+  // judged set's hash; this keeps the summary from calling a smaller run complete)
+  const exp = JSON.parse(readFileSync('replay/expectations/wallet-backend@main.json', 'utf8'));
+  if (r.ref !== exp.ref || r.judged !== exp.judged?.count || n(c.unsupported) !== (exp.unsupported ?? []).length)
+    stop('its results do not match the pinned commit and variant count, so it cannot pass the gate.');
   const counts = Object.entries(c).map(([k, v]) => `${n(v)} ${k}`).join(', ');
   console.log(`replay: wallet-backend ${r.ref.slice(0, 12)}, ${r.judged} variants judged`);
   console.log(`  verdicts: ${counts || 'none'}`);
