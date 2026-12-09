@@ -96,7 +96,7 @@ ui.clear();
 const complete = ['main', ...commits].every((t) => {
   try {
     const r = json(join(HERE, 'runs', `${ADAPTER}@${t}`, 'report.json'));
-    return Date.parse(r.at) >= START && r.partial === false && !r.mismatches?.length && !r.errors?.length;
+    return Date.parse(r.at) >= START && r.partial === false && !r.draft && !r.mismatches?.length && !r.errors?.length;
   } catch { return false; }
 });
 if (what === 'all' && !failed && complete) {

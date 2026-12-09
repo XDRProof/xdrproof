@@ -377,7 +377,7 @@ const count = {};
 for (const r of verdicts.values()) count[r.verdict] = (count[r.verdict] ?? 0) + 1;
 const runErrors = [...ctl, ...recs].filter((r) => r.verdict === 'error');
 const report = { schema: 'xdrproof.replay-report/v1', adapter: A.name, target: opt.target, ref: T.ref, protocol_max: T.protocol_max, at: new Date().toISOString(),
-  partial, judged: judged.count, mismatches: diffs.map((x) => ({ vid: x.vid, want: x.want.verdict, got: x.got.verdict })), errors: runErrors.map((r) => r.session),
+  partial, draft: refMoved, judged: judged.count, mismatches: diffs.map((x) => ({ vid: x.vid, want: x.want.verdict, got: x.got.verdict })), errors: runErrors.map((r) => r.session),
   counts: count, harness_peak_rss_bytes: process.resourceUsage().maxRSS * 1024, derive_child_peak_rss_bytes: deriveChildPeak || null, controls: ctl, sessions: recs, unsupported: Object.fromEntries([...verdicts].filter(([, r]) => r.verdict === 'unsupported').map(([k, r]) => [k, r.why])) };
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1));
 const bad = [...verdicts].filter(([, r]) => !['handled', 'unsupported'].includes(r.verdict)).sort(([a, x], [b, y]) => SEVERITY.indexOf(y.verdict) - SEVERITY.indexOf(x.verdict) || (a < b ? -1 : 1));
@@ -403,11 +403,13 @@ if (halts.length && opt.target === 'main') console.log(`\n  ${halts.length} sess
 const caveated = recs.filter((r) => !['handled', 'unsupported'].includes(r.verdict) && (r.unknown_keys?.length || r.ttl_unknown || r.unserved?.length));
 if (caveated.length) console.log(`  ${caveated.length} non-handled session(s) also read state the mock lacks (unknown keys, TTLs or methods): their causes must be traced in code, not to the mock`);
 if (opt.record) {
-  if (refMoved) console.log(`\n  ${EXP.replace(ROOT + '/', '')} was recorded at ${exp.ref.slice(0, 12)}: this draft is for ${T.ref.slice(0, 12)}, each cause kept by variant`);
+  if (refMoved) console.log(`\n  ${EXP.replace(ROOT + '/', '')} was recorded at ${exp.ref.slice(0, 12)}: this draft is for ${T.ref.slice(0, 12)}; a cause carries over only where the failure is the same`);
   const draft = { adapter: A.name, target: opt.target, ref: T.ref, judged, unsupported: unsupportedList, verdicts: {} };
   for (const [vid, r] of [...verdicts].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (['handled', 'unsupported'].includes(r.verdict)) continue;
-    draft.verdicts[vid] = { verdict: r.verdict, failed: failedIds(r), why: exp.verdicts[vid]?.why ?? 'TODO', upstream: exp.verdicts[vid]?.upstream ?? null };
+    // the written cause carries over only when the failure is the same: same verdict, same failed probes
+    const was = exp.verdicts[vid], same = was && was.verdict === r.verdict && JSON.stringify([...(was.failed ?? [])].sort()) === JSON.stringify(failedIds(r));
+    draft.verdicts[vid] = { verdict: r.verdict, failed: failedIds(r), why: same ? was.why : was ? `TODO: the failure changed; it was: ${was.why}` : 'TODO', upstream: same ? was.upstream ?? null : null };
   }
   console.log(JSON.stringify(draft, null, 2));
 }

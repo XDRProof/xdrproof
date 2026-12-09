@@ -58,6 +58,7 @@ if (main) {
   }
   for (const m of main.mismatches ?? []) problems.push(`main ${m.vid}: ${differs(m)}`);
   for (const e of main.errors ?? []) problems.push(`main: session ${e} failed in the harness or adapter`);
+  if (main.draft) problems.push('main: a draft at a moved ref; pin the new ref in replay/expectations/, then run again');
   cards.push({
     title: narrow ? 'wallet-backend' : `wallet-backend main · ${main.ref.slice(0, 8)}`, score: `${handled}/${judged}`, ok: handled === judged,
     lines: [
@@ -87,6 +88,7 @@ const commitState = (c) => {
     // which variants this commit's run really replayed (a filtered run, --entries or --variants, may skip some)
     st.replayed = new Set([...(r.sessions ?? []).flatMap((x) => x.variants), ...Object.keys(r.unsupported ?? {})]);
     for (const m of st.mismatches) problems.push(`${c} ${m.vid}: ${differs(m)}`);
+    if (r.draft) { st.broken = true; problems.push(`${c}: a draft at a moved ref; pin the new ref in replay/expectations/, then run again`); }
     if (r.errors?.length) { st.broken = true; for (const e of r.errors) problems.push(`${c}: session ${e} failed in the harness or adapter`); }
   }
   seen.set(c, st); return st;

@@ -75,7 +75,7 @@ XDR enum names. A muxed `M…` account is named by its `G…` account.
 | `tx.result` | transaction | the result code, as the XDR enum (`txSUCCESS`, `txFEE_BUMP_INNER_FAILED`, `txBAD_SEQ`, ...) |
 | `tx.fee_charged` | transaction | `feeCharged` from the result (none before protocol 21 for a Soroban fee bump, where core's figure omitted the refund: stellar-core#4188) |
 | `tx.operations` | transaction | the number of operations (the inner transaction's for a fee bump) |
-| `tx.inner_hash` | fee-bump transaction | the inner transaction's hash |
+| `tx.inner_hash` | fee-bump transaction | the inner transaction's hash, as the result carries it (an outer failure carries none, so it is not checked) |
 | `tx.participant` | transaction, account | the source and the fee source are attributed to the transaction |
 | `op.participant` | transaction, operation index, account | each operation's source is attributed to its operation, when the transaction succeeded |
 | `op.successful` | transaction, operation index | whether the operation took effect: `true` only when its transaction succeeded. A failed transaction is rolled back whole, though core still reports `op_success` for each of its operations that did not fail itself (fixed in wallet-backend#852) |

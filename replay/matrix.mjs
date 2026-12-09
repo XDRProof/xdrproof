@@ -7,7 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const adapter = process.argv[2] ?? 'wallet-backend';
-const report = (t) => { const f = join(HERE, 'runs', `${adapter}@${t}`, 'report.json'); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; };
+const report = (t) => {
+  const f = join(HERE, 'runs', `${adapter}@${t}`, 'report.json'), r = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+  // a draft at a moved ref is not pinned: nothing is recorded from it
+  if (r?.draft) { console.error(`matrix: ${adapter}@${t} is a draft at a moved ref; pin it, then run make replay again`); process.exit(1); }
+  return r;
+};
 const expect = (t) => { const f = join(HERE, 'expectations', `${adapter}@${t}.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { verdicts: {} }; };
 const verdictOf = (r, vid) => r?.sessions.find((s) => s.variants.includes(vid)) ?? (r?.unsupported?.[vid] ? { verdict: 'unsupported' } : null);
 const kinds = (s) => [...new Set((s?.failures ?? []).map((f) => f.kind))].sort();

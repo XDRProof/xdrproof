@@ -13,8 +13,8 @@ Stellar developer Discord.
   transactions, none more and none missed. At #852 the four variants pinned for it pass, and on today's `main` every
   variant does. The fix covers ledgers ingested from now on; rows already stored keep their value until a data
   migration that wallet-backend has said will follow.
-- **wallet-backend `main` is now `b6676f8f` (4 Dec):** 618 of 635 variants handled, none halted, the same verdicts
-  as at `76194899`. The other 17 are the six open upstream issues and #834. Six fixed bugs now reproduce before
+- **wallet-backend `main` is now `b6676f8f` (4 Dec):** 618 of 635 variants handled, none halted, and no
+  `op.successful` failure. The other 17 are the same as on 24 Nov: the six open upstream issues and #834. Six fixed bugs now reproduce before
   their fix and not after, across twelve commits.
 - **Conformance and replay now run in CI** on every pull request that can affect them, nightly and on `main`,
   behind one check, `deep checks` (#18). On GitHub's runners the conformance run takes about 3.5 minutes and the
