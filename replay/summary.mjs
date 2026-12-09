@@ -37,6 +37,10 @@ const problems = [], cards = [];
 // wrapped, not cut, on a narrow terminal: the reason (or the detail) is the part that matters
 const wrap = (t, w) => t.split(' ').reduce((ls, word) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + word).length <= w) ls[ls.length - 1] = l + ' ' + word; else ls.push(word.length > w ? ui.trunc(word, w) : word); return ls; }, []);
 // a verdict can match while the facts that failed differ: say so instead of "expected mishandled, got mishandled"
+// why a report cannot stand for its pinned ref, or null: a --record draft, or a run of another commit
+const unpinnedWhy = (r, pinned) => r.ref !== pinned
+  ? `the report is for ${String(r.ref).slice(0, 12)}, not the pinned ${pinned?.slice(0, 12) ?? 'ref'}; pin it in replay/expectations/, then run again`
+  : r.draft ? 'the report is a --record draft; run again now that its ref is pinned' : null;
 const differs = (m) => (m.want === m.got ? `${m.got}, but not the facts expected to fail` : `expected ${m.want}, got ${m.got}`);
 
 // ---- the corpus against main ----------------------------------------------------------------------------------
@@ -58,12 +62,15 @@ if (main) {
   }
   for (const m of main.mismatches ?? []) problems.push(`main ${m.vid}: ${differs(m)}`);
   for (const e of main.errors ?? []) problems.push(`main: session ${e} failed in the harness or adapter`);
-  if (main.draft || main.ref !== mainExp?.ref) problems.push(`main: the report is for ${main.ref.slice(0, 12)}, not the pinned ${mainExp?.ref?.slice(0, 12) ?? 'ref'}; pin it in replay/expectations/, then run again`);
+  const unpinned = unpinnedWhy(main, mainExp?.ref);
+  if (unpinned) problems.push(`main: ${unpinned}`);
   cards.push({
     title: narrow ? 'wallet-backend' : `wallet-backend main · ${main.ref.slice(0, 8)}`, score: `${handled}/${judged}`, ok: handled === judged,
     lines: [
-      ...((main.mismatches?.length || main.errors?.length) ? [{ mark: '✗', text: `${(main.mismatches?.length ?? 0) + (main.errors?.length ?? 0)} result(s) differ from the expectations` }] : []),
-      ...[...groups.values()].sort((a, b) => b.n - a.n).map((g) => ({
+      // a report that is not for the pinned ref says only that: its verdicts are not filed under the pinned issues
+      ...(unpinned ? [{ mark: '✗', text: narrow ? 'not the pinned ref' : 'not a run of the pinned ref', right: narrow ? '' : 'see problems' }] : []),
+      ...(!unpinned && (main.mismatches?.length || main.errors?.length) ? [{ mark: '✗', text: `${(main.mismatches?.length ?? 0) + (main.errors?.length ?? 0)} result(s) differ from the expectations` }] : []),
+      ...(unpinned ? [] : [...groups.values()]).sort((a, b) => b.n - a.n).map((g) => ({
         mark: g.url ? '!' : '✗', text: g.url ? BUGS.issues[g.url]?.title ?? g.verdict : `${g.n} ${g.verdict}, no known cause`,
         right: issueNo(g.url), url: g.url, detail: `${g.verdict} · ${g.n} ledger${g.n === 1 ? '' : 's'}${g.others.length ? ` · also ${g.others.map(issueNo).join(', ')}` : ''}`,
       })),
@@ -88,8 +95,8 @@ const commitState = (c) => {
     // which variants this commit's run really replayed (a filtered run, --entries or --variants, may skip some)
     st.replayed = new Set([...(r.sessions ?? []).flatMap((x) => x.variants), ...Object.keys(r.unsupported ?? {})]);
     for (const m of st.mismatches) problems.push(`${c} ${m.vid}: ${differs(m)}`);
-    const pinned = json(join(HERE, 'expectations', `${ADAPTER}@${c}.json`))?.ref;
-    if (r.draft || r.ref !== pinned) { st.broken = true; problems.push(`${c}: the report is for ${String(r.ref).slice(0, 12)}, not the pinned ${pinned?.slice(0, 12) ?? 'ref'}; pin it in replay/expectations/, then run again`); }
+    const unpinned = unpinnedWhy(r, json(join(HERE, 'expectations', `${ADAPTER}@${c}.json`))?.ref);
+    if (unpinned) { st.broken = true; problems.push(`${c}: ${unpinned}`); }
     if (r.errors?.length) { st.broken = true; for (const e of r.errors) problems.push(`${c}: session ${e} failed in the harness or adapter`); }
   }
   seen.set(c, st); return st;

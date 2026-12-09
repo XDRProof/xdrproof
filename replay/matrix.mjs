@@ -11,7 +11,8 @@ const report = (t) => {
   const f = join(HERE, 'runs', `${adapter}@${t}`, 'report.json'), r = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
   // only a report for the pinned ref is recorded: never a draft at a moved ref, nor a stale report from another commit
   const pinned = existsSync(join(HERE, 'expectations', `${adapter}@${t}.json`)) ? JSON.parse(readFileSync(join(HERE, 'expectations', `${adapter}@${t}.json`), 'utf8')).ref : null;
-  if (r && (r.draft || r.ref !== pinned)) { console.error(`matrix: ${adapter}@${t} is for ${String(r.ref).slice(0, 12)}, not the pinned ${pinned?.slice(0, 12) ?? 'ref'}; pin it, then run make replay again`); process.exit(1); }
+  if (r && r.ref !== pinned) { console.error(`matrix: ${adapter}@${t} is for ${String(r.ref).slice(0, 12)}, not the pinned ${pinned?.slice(0, 12) ?? 'ref'}; pin it, then run make replay again`); process.exit(1); }
+  if (r?.draft) { console.error(`matrix: ${adapter}@${t} is a --record draft; run make replay again now that its ref is pinned`); process.exit(1); }
   return r;
 };
 const expect = (t) => { const f = join(HERE, 'expectations', `${adapter}@${t}.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { verdicts: {} }; };
