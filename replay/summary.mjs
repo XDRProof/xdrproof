@@ -63,12 +63,12 @@ if (main) {
   for (const m of main.mismatches ?? []) problems.push(`main ${m.vid}: ${differs(m)}`);
   for (const e of main.errors ?? []) problems.push(`main: session ${e} failed in the harness or adapter`);
   const unpinned = unpinnedWhy(main, mainExp?.ref);
-  if (unpinned) problems.push(`main: ${unpinned}`);
+  if (unpinned) problems.unshift(`main: ${unpinned}`); // first, so a long list of mismatches never hides it
   cards.push({
     title: narrow ? 'wallet-backend' : `wallet-backend main · ${main.ref.slice(0, 8)}`, score: `${handled}/${judged}`, ok: handled === judged,
     lines: [
       // a report that is not for the pinned ref says only that: its verdicts are not filed under the pinned issues
-      ...(unpinned ? [{ mark: '✗', text: narrow ? 'not the pinned ref' : 'not a run of the pinned ref', right: narrow ? '' : 'see problems' }] : []),
+      ...(unpinned ? [{ mark: '✗', text: main.ref !== mainExp?.ref ? (narrow ? 'not the pinned ref' : 'not a run of the pinned ref') : (narrow ? 'a draft: run again' : 'a --record draft: run again'), right: narrow ? '' : 'see problems' }] : []),
       ...(!unpinned && (main.mismatches?.length || main.errors?.length) ? [{ mark: '✗', text: `${(main.mismatches?.length ?? 0) + (main.errors?.length ?? 0)} result(s) differ from the expectations` }] : []),
       ...(unpinned ? [] : [...groups.values()]).sort((a, b) => b.n - a.n).map((g) => ({
         mark: g.url ? '!' : '✗', text: g.url ? BUGS.issues[g.url]?.title ?? g.verdict : `${g.n} ${g.verdict}, no known cause`,
@@ -96,7 +96,7 @@ const commitState = (c) => {
     st.replayed = new Set([...(r.sessions ?? []).flatMap((x) => x.variants), ...Object.keys(r.unsupported ?? {})]);
     for (const m of st.mismatches) problems.push(`${c} ${m.vid}: ${differs(m)}`);
     const unpinned = unpinnedWhy(r, json(join(HERE, 'expectations', `${ADAPTER}@${c}.json`))?.ref);
-    if (unpinned) { st.broken = true; problems.push(`${c}: ${unpinned}`); }
+    if (unpinned) { st.broken = true; problems.unshift(`${c}: ${unpinned}`); }
     if (r.errors?.length) { st.broken = true; for (const e of r.errors) problems.push(`${c}: session ${e} failed in the harness or adapter`); }
   }
   seen.set(c, st); return st;
