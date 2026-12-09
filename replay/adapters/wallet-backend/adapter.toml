@@ -11,7 +11,7 @@ mode = "follow"   # live ingestion: the indexer keeps running; the harness watch
 networks = ["pubnet", "testnet"]
 # observe answers these probe kinds; every other kind is reported as not applicable for this indexer
 probes = [
-  "tx.present", "tx.result", "tx.fee_charged", "tx.operations", "tx.participant", "op.participant",
+  "tx.present", "tx.result", "tx.fee_charged", "tx.operations", "tx.participant", "op.participant", "op.successful",
   "account.created", "account.removed", "contract.created",
   "signer.added", "signer.removed", "signer.updated",
   "trustline.added", "trustline.removed",
@@ -24,6 +24,15 @@ probes = [
 # unsupported for that ref, never as a halt.
 [targets.main]
 ref = "7619489951ea008c03c19cf676368d589c607cd4"   # main on 2026-11-20 (#837), go-stellar-sdk v0.8.0; 18db88f4 (#807) before
+protocol_max = 30
+
+# #830, fixed by #852: an operation of a failed transaction is stored as successful when its own code is op_success.
+# 76194899 is the same commit as main (#852's parent); it is its own target so its sighting run keeps main's report.
+[targets.76194899]
+ref = "7619489951ea008c03c19cf676368d589c607cd4"   # the commit before #852 (= main)
+protocol_max = 30
+[targets.fed29c9b]
+ref = "fed29c9b1ee9f77c9ab3e2346cf25aed87f2c171"   # #852: successful only when the transaction succeeded
 protocol_max = 30
 
 [targets.79ea2acd]
